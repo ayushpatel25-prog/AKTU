@@ -9,15 +9,20 @@ async function main() {
 
   // 1. Admin Account (controlled bootstrap - never public)
   const adminEmail = (process.env.ADMIN_SEED_EMAIL || "admin@aktustudyhub.in").toLowerCase();
-  const adminPassword = process.env.ADMIN_SEED_PASSWORD || "Admin@AKTU2026!";
+  const adminPassword = process.env.ADMIN_SEED_PASSWORD;
+  if (!adminPassword && process.env.NODE_ENV === "production") {
+    throw new Error("ADMIN_SEED_PASSWORD environment variable must be set in production.");
+  }
+  const effectivePassword = adminPassword || "DevOnly_ChangeMe_2026!";
   const adminName = process.env.ADMIN_SEED_NAME || "AKTU Platform Admin";
-  const passwordHash = await bcrypt.hash(adminPassword, 12);
+  const passwordHash = await bcrypt.hash(effectivePassword, 12);
 
   const admin = await prisma.user.upsert({
     where: { email: adminEmail },
     update: {
       name: adminName,
       role: UserRole.ADMIN,
+      ...(adminPassword ? { passwordHash } : {}),
     },
     create: {
       name: adminName,
