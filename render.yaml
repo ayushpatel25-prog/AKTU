@@ -1,0 +1,49 @@
+databases:
+  - name: aktu-study-hub-db
+    databaseName: aktu_study_hub
+    user: aktu_admin
+    plan: free
+
+services:
+  - type: web
+    name: aktu-study-hub
+    runtime: node
+    plan: free
+    healthCheckPath: /api/health
+    buildCommand: npm install && npx prisma generate && npm run build
+    startCommand: npx prisma migrate deploy && npm run db:seed && npm run start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: aktu-study-hub-db
+          property: connectionString
+      - key: AUTH_SECRET
+        generateValue: true
+      - key: FILE_SIGNING_SECRET
+        generateValue: true
+      - key: ADMIN_SEED_EMAIL
+        value: admin@aktustudyhub.in
+      - key: ADMIN_SEED_PASSWORD
+        sync: false
+      - key: ADMIN_SEED_NAME
+        value: AKTU Platform Admin
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_DEFAULT_MODEL
+        value: gemini-2.5-flash
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
+      - key: NEXT_PUBLIC_RAZORPAY_KEY_ID
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_STORAGE_BUCKET
+        value: aktu-private-files

@@ -1,0 +1,9 @@
+node_modules/
+.next/
+out/
+.env
+.env.local
+.private-storage/
+coverage/
+*.log
+.DS_Store

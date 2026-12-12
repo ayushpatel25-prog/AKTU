@@ -1,0 +1,519 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  STUDENT
+  ADMIN
+}
+
+enum MaterialType {
+  NOTES
+  PYQ
+  SHORT_NOTES
+  IMPORTANT_QUESTIONS
+  ASSIGNMENTS
+  REFERENCE
+}
+
+enum MaterialStatus {
+  PUBLISHED
+  DRAFT
+}
+
+enum RequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  RESUBMIT_REQUIRED
+}
+
+enum PaymentGateway {
+  RAZORPAY
+  MANUAL_UPI
+}
+
+enum PaymentStatus {
+  PENDING
+  CAPTURED
+  FAILED
+  REFUNDED
+}
+
+enum PaymentPurpose {
+  BASIC_ACCESS
+  PREMIUM_AI
+}
+
+enum SubscriptionPlan {
+  BASIC_ACCESS
+  AI_PREMIUM
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  REVOKED
+  EXPIRED
+}
+
+enum AiUsageStatus {
+  IN_PROGRESS
+  SUCCESS
+  FAILED
+  BLOCKED
+}
+
+enum AiSummaryMode {
+  SHORT_SUMMARY
+  DETAILED_SUMMARY
+  EXAM_ORIENTED
+  BULLET_POINTS
+  EASY_LANGUAGE
+  IMPORTANT_QUESTIONS
+  QUICK_REVISION
+}
+
+enum AnnouncementPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum TargetAudience {
+  ALL
+  BRANCH
+  SEMESTER
+  PREMIUM_AI
+}
+
+model User {
+  id                    String    @id @default(cuid())
+  name                  String
+  email                 String    @unique
+  passwordHash          String    @map("password_hash")
+  role                  UserRole  @default(STUDENT)
+  collegeName           String?   @map("college_name")
+  rollNumber            String?   @map("roll_number")
+  branchId              String?   @map("branch_id")
+  semesterId            String?   @map("semester_id")
+  basicAccess           Boolean   @default(false) @map("basic_access")
+  basicAccessGrantedAt  DateTime? @map("basic_access_granted_at")
+  basicAccessExpiresAt  DateTime? @map("basic_access_expires_at")
+  aiPremium             Boolean   @default(false) @map("ai_premium")
+  aiPremiumGrantedAt    DateTime? @map("ai_premium_granted_at")
+  isBlocked             Boolean   @default(false) @map("is_blocked")
+  blockedReason         String?   @map("blocked_reason")
+  resetTokenHash        String?   @map("reset_token_hash")
+  resetTokenExpiresAt   DateTime? @map("reset_token_expires_at")
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+
+  branch                Branch?          @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  semester              Semester?        @relation(fields: [semesterId], references: [id], onDelete: SetNull)
+  sessions              Session[]
+  bookmarks             Bookmark[]
+  materialViews         MaterialView[]
+  uploadedMaterials     StudyMaterial[]  @relation("UploadedMaterials")
+  accessRequests        AccessRequest[]  @relation("StudentAccessRequests")
+  reviewedAccessReqs    AccessRequest[]  @relation("AdminReviewedAccessRequests")
+  payments              Payment[]
+  premiumRequests       PremiumRequest[] @relation("StudentPremiumRequests")
+  reviewedPremiumReqs   PremiumRequest[] @relation("AdminReviewedPremiumRequests")
+  subscriptions         Subscription[]   @relation("UserSubscriptions")
+  grantedSubscriptions  Subscription[]   @relation("GrantedSubscriptions")
+  aiUsages              AiUsage[]
+  aiSummaries           AiSummary[]
+  announcements         Announcement[]
+  updatedSettings       AppSetting[]
+  actorAuditLogs        AuditLog[]       @relation("ActorAuditLogs")
+  targetAuditLogs       AuditLog[]       @relation("TargetAuditLogs")
+  notifications         Notification[]
+
+  @@index([role, isBlocked])
+  @@index([branchId, semesterId])
+  @@index([basicAccess, aiPremium])
+  @@map("users")
+}
+
+model Session {
+  id         String   @id @default(cuid())
+  userId     String   @map("user_id")
+  tokenHash  String   @unique @map("token_hash")
+  rememberMe Boolean  @default(false) @map("remember_me")
+  userAgent  String?  @map("user_agent")
+  ipAddress  String?  @map("ip_address")
+  expiresAt  DateTime @map("expires_at")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model Course {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  code        String   @unique
+  description String?
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  branches       Branch[]
+  semesters      Semester[]
+  studyMaterials StudyMaterial[]
+
+  @@map("courses")
+}
+
+model Branch {
+  id          String   @id @default(cuid())
+  courseId    String   @map("course_id")
+  name        String
+  code        String
+  description String?
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  course         Course          @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  users          User[]
+  subjects       Subject[]
+  studyMaterials StudyMaterial[]
+  announcements  Announcement[]
+
+  @@unique([courseId, code])
+  @@index([courseId, isActive])
+  @@map("branches")
+}
+
+model Semester {
+  id        String   @id @default(cuid())
+  courseId  String   @map("course_id")
+  number    Int
+  name      String
+  year      Int
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  course         Course          @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  users          User[]
+  subjects       Subject[]
+  studyMaterials StudyMaterial[]
+  announcements  Announcement[]
+
+  @@unique([courseId, number])
+  @@index([courseId, year])
+  @@map("semesters")
+}
+
+model Subject {
+  id         String   @id @default(cuid())
+  branchId   String   @map("branch_id")
+  semesterId String   @map("semester_id")
+  name       String
+  code       String
+  credits    Int      @default(4)
+  isActive   Boolean  @default(true) @map("is_active")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  branch         Branch          @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  semester       Semester        @relation(fields: [semesterId], references: [id], onDelete: Cascade)
+  units          Unit[]
+  studyMaterials StudyMaterial[]
+
+  @@unique([branchId, semesterId, code])
+  @@index([branchId, semesterId])
+  @@map("subjects")
+}
+
+model Unit {
+  id          String   @id @default(cuid())
+  subjectId   String   @map("subject_id")
+  number      Int
+  title       String
+  description String?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  subject        Subject         @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  studyMaterials StudyMaterial[]
+
+  @@unique([subjectId, number])
+  @@map("units")
+}
+
+model StudyMaterial {
+  id            String         @id @default(cuid())
+  title         String
+  description   String?
+  materialType  MaterialType   @map("material_type")
+  courseId      String         @map("course_id")
+  branchId      String         @map("branch_id")
+  semesterId    String         @map("semester_id")
+  subjectId     String         @map("subject_id")
+  unitId        String?        @map("unit_id")
+  filePath      String         @map("file_path")
+  fileName      String         @map("file_name")
+  fileFormat    String         @map("file_format")
+  mimeType      String         @map("mime_type")
+  fileSize      Int            @map("file_size")
+  fileHash      String?        @map("file_hash")
+  allowDownload Boolean        @default(true) @map("allow_download")
+  status        MaterialStatus @default(PUBLISHED)
+  uploadedBy    String         @map("uploaded_by")
+  viewCount     Int            @default(0) @map("view_count")
+  downloadCount Int            @default(0) @map("download_count")
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
+
+  course        Course         @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  branch        Branch         @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  semester      Semester       @relation(fields: [semesterId], references: [id], onDelete: Restrict)
+  subject       Subject        @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  unit          Unit?          @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  uploader      User           @relation("UploadedMaterials", fields: [uploadedBy], references: [id], onDelete: Restrict)
+  bookmarks     Bookmark[]
+  materialViews MaterialView[]
+
+  @@index([status, materialType])
+  @@index([branchId, semesterId, subjectId])
+  @@index([fileHash])
+  @@map("study_materials")
+}
+
+model Bookmark {
+  id         String   @id @default(cuid())
+  userId     String   @map("user_id")
+  materialId String   @map("material_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user     User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  material StudyMaterial @relation(fields: [materialId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, materialId])
+  @@index([userId])
+  @@map("bookmarks")
+}
+
+model MaterialView {
+  id         String   @id @default(cuid())
+  userId     String   @map("user_id")
+  materialId String   @map("material_id")
+  viewedAt   DateTime @default(now()) @map("viewed_at")
+
+  user     User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  material StudyMaterial @relation(fields: [materialId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, materialId])
+  @@index([userId, viewedAt])
+  @@map("material_views")
+}
+
+model Payment {
+  id                   String         @id @default(cuid())
+  userId               String         @map("user_id")
+  amount               Int
+  currency             String         @default("INR")
+  paymentGateway       PaymentGateway @map("payment_gateway")
+  gatewayOrderId       String?        @unique @map("gateway_order_id")
+  gatewayPaymentId     String?        @unique @map("gateway_payment_id")
+  transactionReference String?        @map("transaction_reference")
+  paymentStatus        PaymentStatus  @default(PENDING) @map("payment_status")
+  purpose              PaymentPurpose @default(BASIC_ACCESS)
+  verifiedAt           DateTime?      @map("verified_at")
+  createdAt            DateTime       @default(now()) @map("created_at")
+  updatedAt            DateTime       @updatedAt @map("updated_at")
+
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessRequests AccessRequest[]
+  subscriptions  Subscription[]
+
+  @@index([userId, paymentStatus])
+  @@index([transactionReference])
+  @@map("payments")
+}
+
+model AccessRequest {
+  id                   String        @id @default(cuid())
+  userId               String        @map("user_id")
+  paymentId            String?       @map("payment_id")
+  transactionReference String        @map("transaction_reference")
+  screenshotPath       String        @map("screenshot_path")
+  status               RequestStatus @default(PENDING)
+  adminNote            String?       @map("admin_note")
+  reviewedBy           String?       @map("reviewed_by")
+  reviewedAt           DateTime?     @map("reviewed_at")
+  createdAt            DateTime      @default(now()) @map("created_at")
+  updatedAt            DateTime      @updatedAt @map("updated_at")
+
+  user     User     @relation("StudentAccessRequests", fields: [userId], references: [id], onDelete: Cascade)
+  payment  Payment? @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+  reviewer User?    @relation("AdminReviewedAccessRequests", fields: [reviewedBy], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([userId])
+  @@map("access_requests")
+}
+
+model PremiumRequest {
+  id          String        @id @default(cuid())
+  userId      String        @map("user_id")
+  status      RequestStatus @default(PENDING)
+  requestNote String?       @map("request_note")
+  adminNote   String?       @map("admin_note")
+  reviewedBy  String?       @map("reviewed_by")
+  reviewedAt  DateTime?     @map("reviewed_at")
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+
+  user     User  @relation("StudentPremiumRequests", fields: [userId], references: [id], onDelete: Cascade)
+  reviewer User? @relation("AdminReviewedPremiumRequests", fields: [reviewedBy], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([userId])
+  @@map("premium_requests")
+}
+
+model Subscription {
+  id        String             @id @default(cuid())
+  userId    String             @map("user_id")
+  planType  SubscriptionPlan   @map("plan_type")
+  status    SubscriptionStatus @default(ACTIVE)
+  startsAt  DateTime           @default(now()) @map("starts_at")
+  expiresAt DateTime?          @map("expires_at")
+  grantedBy String?            @map("granted_by")
+  paymentId String?            @map("payment_id")
+  createdAt DateTime           @default(now()) @map("created_at")
+  updatedAt DateTime           @updatedAt @map("updated_at")
+
+  user    User     @relation("UserSubscriptions", fields: [userId], references: [id], onDelete: Cascade)
+  granter User?    @relation("GrantedSubscriptions", fields: [grantedBy], references: [id], onDelete: SetNull)
+  payment Payment? @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+
+  @@index([userId, planType, status])
+  @@map("subscriptions")
+}
+
+model AiUsage {
+  id            String        @id @default(cuid())
+  userId        String        @map("user_id")
+  requestId     String        @unique @map("request_id")
+  modelName     String        @map("model_name")
+  mode          AiSummaryMode @default(EXAM_ORIENTED)
+  inputTokens   Int           @default(0) @map("input_tokens")
+  outputTokens  Int           @default(0) @map("output_tokens")
+  estimatedCost Float         @default(0) @map("estimated_cost")
+  status        AiUsageStatus @default(IN_PROGRESS)
+  errorMessage  String?       @map("error_message")
+  createdAt     DateTime      @default(now()) @map("created_at")
+
+  user    User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  summary AiSummary?
+
+  @@index([userId, status])
+  @@index([createdAt, status])
+  @@map("ai_usage")
+}
+
+model AiSummary {
+  id            String        @id @default(cuid())
+  userId        String        @map("user_id")
+  usageId       String?       @unique @map("usage_id")
+  title         String
+  mode          AiSummaryMode
+  inputExcerpt  String        @map("input_excerpt")
+  summaryOutput String        @map("summary_output")
+  createdAt     DateTime      @default(now()) @map("created_at")
+
+  user  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  usage AiUsage? @relation(fields: [usageId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@map("ai_summaries")
+}
+
+model Announcement {
+  id               String               @id @default(cuid())
+  title            String
+  description      String
+  priority         AnnouncementPriority @default(NORMAL)
+  targetAudience   TargetAudience       @default(ALL) @map("target_audience")
+  targetBranchId   String?              @map("target_branch_id")
+  targetSemesterId String?              @map("target_semester_id")
+  publishDate      DateTime             @default(now()) @map("publish_date")
+  expiryDate       DateTime?            @map("expiry_date")
+  isActive         Boolean              @default(true) @map("is_active")
+  createdBy        String               @map("created_by")
+  createdAt        DateTime             @default(now()) @map("created_at")
+  updatedAt        DateTime             @updatedAt @map("updated_at")
+
+  author         User      @relation(fields: [createdBy], references: [id], onDelete: Restrict)
+  targetBranch   Branch?   @relation(fields: [targetBranchId], references: [id], onDelete: SetNull)
+  targetSemester Semester? @relation(fields: [targetSemesterId], references: [id], onDelete: SetNull)
+
+  @@index([isActive, publishDate, expiryDate])
+  @@index([targetAudience])
+  @@map("announcements")
+}
+
+model AppSetting {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  value       String
+  category    String   @default("general")
+  description String?
+  updatedBy   String?  @map("updated_by")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  updater User? @relation(fields: [updatedBy], references: [id], onDelete: SetNull)
+
+  @@index([category])
+  @@map("app_settings")
+}
+
+model AuditLog {
+  id           String   @id @default(cuid())
+  actorId      String?  @map("actor_id")
+  targetUserId String?  @map("target_user_id")
+  action       String
+  entityType   String   @map("entity_type")
+  entityId     String?  @map("entity_id")
+  details      Json?
+  ipAddress    String?  @map("ip_address")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  actor      User? @relation("ActorAuditLogs", fields: [actorId], references: [id], onDelete: SetNull)
+  targetUser User? @relation("TargetAuditLogs", fields: [targetUserId], references: [id], onDelete: SetNull)
+
+  @@index([actorId, createdAt])
+  @@index([targetUserId, createdAt])
+  @@index([entityType, createdAt])
+  @@map("audit_logs")
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  title     String
+  message   String
+  type      String   @default("INFO")
+  isRead    Boolean  @default(false) @map("is_read")
+  link      String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead, createdAt])
+  @@map("notifications")
+}
