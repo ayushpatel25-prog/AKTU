@@ -8,6 +8,7 @@ import {
   BookOpen,
   FileText,
   HelpCircle,
+  Layers,
   LayoutDashboard,
   Megaphone,
   Menu,
@@ -36,6 +37,7 @@ interface StudentShellProps {
 
 const NAV_ITEMS = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
+  { href: "/dashboard/subjects", label: "Subjects & Units", icon: Layers },
   { href: "/dashboard/notes", label: "Notes", icon: BookOpen },
   { href: "/dashboard/pyqs", label: "Previous Year Papers", icon: FileText },
   { href: "/dashboard/short-notes", label: "Short Notes", icon: Zap },
@@ -178,8 +180,8 @@ export function StudentShell({ user, children }: StudentShellProps) {
         <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 grid grid-cols-5 h-14">
           {[
             { href: "/dashboard", label: "Home", icon: LayoutDashboard },
+            { href: "/dashboard/subjects", label: "Subjects", icon: Layers },
             { href: "/dashboard/notes", label: "Notes", icon: BookOpen },
-            { href: "/dashboard/pyqs", label: "PYQs", icon: FileText },
             { href: "/dashboard/ai-summarizer", label: "AI", icon: Sparkles },
             { href: "/dashboard/requests", label: "Unlock", icon: Receipt },
           ].map((item) => {

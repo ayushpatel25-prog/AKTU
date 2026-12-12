@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { handleApiError, jsonOk } from "@/lib/http";
 
@@ -21,7 +20,15 @@ export async function GET() {
         where: { isActive: true },
         orderBy: [{ semester: { number: "asc" } }, { code: "asc" }],
         include: {
-          units: { orderBy: { number: "asc" } },
+          branch: { select: { id: true, code: true, name: true } },
+          semester: { select: { id: true, name: true, number: true, year: true } },
+          units: {
+            orderBy: { number: "asc" },
+            include: {
+              _count: { select: { studyMaterials: true } },
+            },
+          },
+          _count: { select: { studyMaterials: true } },
         },
       }),
     ]);

@@ -3,6 +3,7 @@ import {
   ArrowRight,
   BookOpen,
   FileText,
+  Layers,
   LockOpen,
   ShieldCheck,
   Sparkles,
@@ -12,6 +13,13 @@ import { BrandLogo, ThemeToggle } from "@/components/brand/logo";
 
 export default function LandingPage() {
   const offerings = [
+    {
+      title: "Subjects & Units",
+      desc: "Pick your AKTU subject and click to view all 5 units & materials.",
+      href: "/dashboard/subjects",
+      icon: Layers,
+      cta: "Browse Subjects",
+    },
     {
       title: "Unit-Wise Notes",
       desc: "B.Tech notes organized by Branch, Semester, Subject & Unit.",
@@ -119,7 +127,7 @@ export default function LandingPage() {
         </section>
 
         {/* Direct Offerings Grid */}
-        <section className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {offerings.map((item) => (
             <Link
               key={item.title}
